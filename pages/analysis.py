@@ -4,7 +4,7 @@ from datetime import date
 from data.db import load_data
 from components.calendar import japanese_calendar
 from components.island_map import render_island_map
-from stores.p_ark import P_ARK_ISLAND_POSITIONS
+from stores.p_ark import P_ARK_ISLAND_POSITIONS, P_ARK_ISLAND_POSITIONS_20260926
 from stores.megaface_zama import MEGAFACE_ZAMA_ISLAND_POSITIONS
 
 def get_store_positions(store):
@@ -636,7 +636,7 @@ def show_analysis(store):
                 "ランキング順位に応じて、島図上の該当台番号を自動で着色しています。"
             )
 
-            render_island_map(ranking_df, store, get_store_positions(store))
+            render_island_map(ranking_df, store, get_store_positions(store), new_positions=(P_ARK_ISLAND_POSITIONS_20260926 if store != "メガフェイス1180座間店" else None))
 
         # ==========================================
         # データがない場合

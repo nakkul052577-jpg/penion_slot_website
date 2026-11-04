@@ -3,7 +3,7 @@ import html as html_lib
 import json
 import streamlit.components.v1 as components
 
-ISLAND_CANVAS_SIZE = (2050, 850)
+ISLAND_CANVAS_SIZE = (2050, 907)
 ISLAND_CELL_W = 37
 ISLAND_CELL_H = 19
 ISLAND_RANK_COLORS = {
@@ -55,15 +55,19 @@ def _svg_escape(value):
     return html_lib.escape(str(value), quote=True)
 
 
-def render_island_map(ranking_df, store_name, island_positions):
+def render_island_map(ranking_df, store_name, island_positions, new_positions=None):
     """画像を使わずSVGで島図を描画し、ランキング変更に完全連動させる。"""
     rank_map = _normalise_ranking_for_map(ranking_df)
     signature = _island_rank_signature(rank_map)
 
     cells = []
     seen = set()
+    all_layouts = [("old", island_positions)]
+    if new_positions:
+        all_layouts.append(("new", new_positions))
 
-    for machine_number, positions in island_positions.items():
+    for layout_name, layout_positions in all_layouts:
+      for machine_number, positions in layout_positions.items():
         for x, y in positions:
             coord_key = (machine_number, x, y)
             if coord_key in seen:
@@ -97,7 +101,7 @@ def render_island_map(ranking_df, store_name, island_positions):
                 )
 
             cells.append(
-                f'<g class="island-machine" data-machine="{_svg_escape(machine_number)}" '
+                f'<g class="island-machine layout-{layout_name}" data-machine="{_svg_escape(machine_number)}" '
                 f'data-signature="{signature}">'
                 f'<title>{_svg_escape(tooltip)}</title>'
                 f'<rect x="{x}" y="{y}" width="{ISLAND_CELL_W}" height="{ISLAND_CELL_H}" '
@@ -149,10 +153,14 @@ body {{ font-family:Arial,"Noto Sans JP",sans-serif; }}
 .toolbar {{ height:46px; display:flex; align-items:center; justify-content:space-between; padding:0 12px; background:#111522; color:#f5f7ff; font-size:13px; font-weight:700; }}
 .toolbar button {{ border:1px solid rgba(255,255,255,.2); background:#1b2131; color:#fff; border-radius:7px; padding:5px 10px; cursor:pointer; font-weight:700; }}
 .toolbar button:hover {{ background:#2a3247; }}
+.layout-tab.active {{ border-color:#ff5364; box-shadow:inset 0 -3px #ff5364; }}
 .map-scroll {{ width:100%; overflow:auto; -webkit-overflow-scrolling:touch; background:#fafafa; padding:8px; }}
-.map-stage {{ position:relative; width:2050px; height:850px; transform-origin:top left; }}
-.island-svg {{ display:block; width:2050px; height:850px; user-select:none; }}
+.map-stage {{ position:relative; width:2050px; height:907px; transform-origin:top left; }}
+.island-svg {{ display:block; width:2050px; height:907px; user-select:none; }}
 .island-machine {{ cursor:default; }}
+.layout-new {{ display:none; }}
+body.show-new .layout-old {{ display:none; }}
+body.show-new .layout-new {{ display:inline; }}
 .island-machine rect {{ transition:filter .12s, stroke-width .12s; }}
 .island-machine:hover rect {{ filter:brightness(1.06) drop-shadow(0 1px 2px rgba(0,0,0,.25)); stroke-width:2; }}
 .zoom-label {{ min-width:45px; text-align:center; }}
@@ -211,14 +219,16 @@ div[data-testid="stPopoverBody"] div.stButton > button {{
 <div style="display:flex;align-items:center;gap:5px;">
 <button onclick="zoom(-0.1)">−</button><span class="zoom-label" id="zoomLabel">100%</span><button onclick="zoom(0.1)">＋</button>
 </div>
+<div style="display:flex;gap:6px;margin-left:auto"><button id="oldTab" class="layout-tab active" onclick="switchLayout(false)">〜2026/9/25</button><button id="newTab" class="layout-tab" onclick="switchLayout(true)" style="display:{'inline-block' if new_positions else 'none'}">2026/9/26〜</button></div>
 </div>
 <div class="map-scroll"><div class="map-stage" id="mapStage">{svg}</div></div>
 </div>
 <script>
 (function() {{
 const stage=document.getElementById('mapStage'); const label=document.getElementById('zoomLabel'); let scale=1;
-window.zoom=function(delta) {{ scale=Math.max(.5,Math.min(1.6,scale+delta)); stage.style.transform=`scale(${{scale}})`; stage.style.marginBottom=`${{850*(scale-1)}}px`; label.textContent=Math.round(scale*100)+'%'; }};
+window.zoom=function(delta) {{ scale=Math.max(.5,Math.min(1.6,scale+delta)); stage.style.transform=`scale(${{scale}})`; stage.style.marginBottom=`${{907*(scale-1)}}px`; label.textContent=Math.round(scale*100)+'%'; }};
 window.resetZoom=function() {{ scale=1; stage.style.transform='scale(1)'; stage.style.marginBottom='0px'; label.textContent='100%'; }};
+window.switchLayout=function(isNew) {{ document.body.classList.toggle('show-new',isNew); document.getElementById('oldTab').classList.toggle('active',!isNew); document.getElementById('newTab').classList.toggle('active',isNew); }};
 }})();
 </script>
 </body>
