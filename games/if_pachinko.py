@@ -1,5 +1,6 @@
 import random
 import streamlit as st
+import pandas as pd
 
 def show_if_pachinko():
     st.markdown(
